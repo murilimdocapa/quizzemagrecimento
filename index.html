@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisador de Padrões Bac Bo - CALL em Tempo Real</title>
+    <meta name="description" content="Analisador inteligente de padrões Bac Bo - Receba calls baseadas em estratégias validadas">
+    <style>
+        :root {
+            --primary: #27ae60;
+            --secondary: #2c3e50;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --info: #3498db;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            padding: 25px 0;
+            margin-bottom: 20px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: var(--primary);
+            text-shadow: 0 2px 10px rgba(39, 174, 96, 0.5);
+        }
+        
+        header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        .card h2 {
+            color: var(--primary);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .input-section {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .sequence-input {
+            flex: 1;
+        }
+        
+        .sequence-input textarea {
+            width: 100%;
+            height: 120px;
+            padding: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 16px;
+            resize: vertical;
+        }
+        
+        .sequence-input textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        button {
+            padding: 12px 25px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: #229954;
+            transform: translateY(-2px);
+        }
+        
+        .call-button {
+            background: linear-gradient(135deg, var(--primary), #229954);
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            border-radius: 50px;
+            box-shadow: 0 8px 20px rgba(39, 174, 96, 0.5);
+            margin: 20px 0;
+            display: block;
+            width: 100%;
+        }
+        
+        .call-button:hover {
+            box-shadow: 0 12px 25px rgba(39, 174, 96, 0.7);
+        }
+        
+        .results-container {
+            margin-top: 20px;
+        }
+        
+        .analysis-result {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 5px solid var(--primary);
+        }
+        
+        .risk-indicator {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+        
+        .risk-low {
+            background: rgba(39, 174, 96, 0.2);
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+        
+        .risk-medium {
+            background: rgba(243, 156, 18, 0.2);
+            color: var(--warning);
+            border: 2px solid var(--warning);
+        }
+        
+        .risk-high {
+            background: rgba(231, 76, 60, 0.2);
+            color: var(--danger);
+            border: 2px solid var(--danger);
+        }
+        
+        .recommendation {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .recommendation.player {
+            background: rgba(52, 152, 219, 0.3);
+            border: 2px solid rgba(52, 152, 219, 0.7);
+        }
+        
+        .recommendation.banker {
+            background: rgba(231, 76, 60, 0.3);
+            border: 2px solid rgba(231, 76, 60, 0.7);
+        }
+        
+        .recommendation.tie {
+            background: rgba(46, 204, 113, 0.3);
+            border: 2px solid rgba(46, 204, 113, 0.7);
+        }
+        
+        .history {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+            justify-content: center;
+        }
+        
+        .history-item {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        .history-player {
+            background: rgba(52, 152, 219, 0.8);
+        }
+        
+        .history-banker {
+            background: rgba(231, 76, 60, 0.8);
+        }
+        
+        .history-tie {
+            background: rgba(46, 204, 113, 0.8);
+        }
+        
+        .pattern-list {
+            list-style: none;
+        }
+        
+        .pattern-list li {
+            padding: 12px;
+            margin-bottom: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1rem;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .btn-calculate {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .game-container {
+            margin-top: 30px;
+        }
+        
+        .game-frame {
+            width: 100%;
+            height: 600px;
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+        
+        .game-note {
+            text-align: center;
+            margin-top: 15px;
+            color: #bdc3c7;
+            font-style: italic;
+        }
+        
+        .disclaimer {
+            background: rgba(231, 76, 60, 0.2);
+            border: 2px solid rgba(231, 76, 60, 0.4);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 25px;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 30px;
+            margin-top: 40px;
+            color: #bdc3c7;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .instructions {
+            background: rgba(243, 156, 18, 0.2);
+            border: 2px solid rgba(243, 156, 18, 0.4);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .instructions ul {
+            padding-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+        }
+        
+        .pattern-examples {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .pattern-example {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .pattern-visual {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin: 10px 0;
+        }
+        
+        .pattern-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+        }
+        
+        .dot-player {
+            background: #3498db;
+        }
+        
+        .dot-banker {
+            background: #e74c3c;
+        }
+        
+        .quick-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .quick-btn {
+            padding: 8px 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .quick-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Analisador de Padrões Bac Bo</h1>
+            <p>Calls em tempo real baseadas em estratégias validadas</p>
+        </header>
+        
+        <div class="instructions">
+            <h3>📋 Como Usar o Analisador:</h3>
+            <ul>
+                <li>Digite a sequência de resultados recentes (P=Player, B=Banker, T=Tie)</li>
+                <li>Clique em "ANALISAR PADRÕES" para identificar oportunidades</li>
+                <li>Use o botão "CALL AGORA" para receber uma recomendação</li>
+                <li>Acompanhe o jogo ao vivo na seção abaixo</li>
+            </ul>
+        </div>
+        
+        <div class="main-content">
+            <div class="left-panel">
+                <div class="card">
+                    <h2>Análise de Sequência</h2>
+                    <div class="input-section">
+                        <div class="sequence-input">
+                            <label for="sequence">Sequência de Resultados (ex: P,B,P,B,T,B):</label>
+                            <textarea id="sequence" placeholder="Insira a sequência de resultados separados por vírgula. Exemplo: P,B,P,B,T,B"></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="quick-buttons">
+                        <button class="quick-btn" data-sequence="P,B,P,B,P,B">Padrão Xadrez</button>
+                        <button class="quick-btn" data-sequence="P,P,P,P,B">Barreira 4P</button>
+                        <button class="quick-btn" data-sequence="B,B,B,B,P">Barreira 4B</button>
+                        <button class="quick-btn" data-sequence="P,P,B,B,P">Parzinhos</button>
+                    </div>
+                    
+                    <div class="controls">
+                        <button id="analyze-btn">ANALISAR PADRÕES</button>
+                        <button id="clear-btn" style="background: #7f8c8d;">LIMPAR</button>
+                    </div>
+                    
+                    <button class="call-button" id="call-button">📞 CALL AGORA</button>
+                    
+                    <div id="results-container">
+                        <div class="analysis-result">
+                            <h3>Analisador Pronto</h3>
+                            <p>Digite uma sequência de resultados e clique em "ANALISAR PADRÕES" ou "CALL AGORA" para receber uma análise.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2>Histórico de Resultados</h2>
+                    <div class="history" id="history-container">
+                        <!-- Histórico será gerado aqui -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="right-panel">
+                <div class="card">
+                    <h2>Padrões Detectáveis</h2>
+                    <div class="pattern-examples">
+                        <div class="pattern-example">
+                            <h4>Padrão Xadrez</h4>
+                            <div class="pattern-visual">
+                                <div class="pattern-dot dot-player"></div>
+                                <div class="pattern-dot dot-banker"></div>
+                                <div class="pattern-dot dot-player"></div>
+                                <div class="pattern-dot dot-banker"></div>
+                            </div>
+                            <p>Alternância de cores com repetição</p>
+                        </div>
+                        <div class="pattern-example">
+                            <h4>Barreira/Surf</h4>
+                            <div class="pattern-visual">
+                                <div class="pattern-dot dot-player"></div>
+                                <div class="pattern-dot dot-player"></div>
+                                <div class="pattern-dot dot-player"></div>
+                                <div class="pattern-dot dot-player"></div>
+                            </div>
+                            <p>4+ resultados iguais</p>
+                        </div>
+                        <div class="pattern-example">
+                            <h4>Padrão V</h4>
+                            <div class="pattern-visual">
+                                <div class="pattern-dot dot-player"></div>
+                                <div class="pattern-dot dot-player"></div>
+                                <div class="pattern-dot dot-banker"></div>
+                            </div>
+                            <p>Formação de V invertido</p>
+                        </div>
+                        <div class="pattern-example">
+                            <h4>Parzinhos</h4>
+                            <div class="pattern-visual">
+                                <div class="pattern-dot dot-player"></div>
+                                <div class="pattern-dot dot-player"></div>
+                                <div class="pattern-dot dot-banker"></div>
+                                <div class="pattern-dot dot-banker"></div>
+                            </div>
+                            <p>Pares consecutivos</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2>Gerenciamento de Banca</h2>
+                    <p>Configure sua meta diária conforme recomendado (10% da banca)</p>
+                    
+                    <input type="number" id="bank-value" class="form-input" placeholder="Valor da sua banca (R$)" min="1">
+                    <button class="btn-calculate" id="calculate-btn">Calcular Metas Diárias</button>
+                    
+                    <div id="calculation-results" style="margin-top: 20px;">
+                        <!-- Resultados do cálculo -->
+                    </div>
+                </div>
+                
+                <div class="disclaimer">
+                    <h3>⚠ Importante</h3>
+                    <p>Este site é para fins educacionais. Apostas envolvem riscos financeiros. Aposte com responsabilidade e nunca aposte mais do que pode perder.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-container">
+            <div class="card">
+                <h2>🎲 Jogo Bac Bo Ao Vivo</h2>
+                <iframe src="https://www.playing666.live/game-detail/bac-bo-evolution-24247" class="game-frame" id="game-frame"></iframe>
+                <p class="game-note">Se o jogo não carregar, <a href="https://www.playing666.live/game-detail/bac-bo-evolution-24247" target="_blank" style="color: var(--primary);">clique aqui para abrir em uma nova aba</a></p>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Analisador Bac Bo - Desenvolvido para fins educacionais</p>
+            <p>© 2024 - Todos os direitos reservados</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const analyzeBtn = document.getElementById('analyze-btn');
+            const callButton = document.getElementById('call-button');
+            const clearBtn = document.getElementById('clear-btn');
+            const resultsContainer = document.getElementById('results-container');
+            const historyContainer = document.getElementById('history-container');
+            const calculateBtn = document.getElementById('calculate-btn');
+            const bankValueInput = document.getElementById('bank-value');
+            const calculationResults = document.getElementById('calculation-results');
+            const sequenceInput = document.getElementById('sequence');
+            const quickButtons = document.querySelectorAll('.quick-btn');
+            
+            // Evento dos botões rápidos
+            quickButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    sequenceInput.value = this.getAttribute('data-sequence');
+                });
+            });
+            
+            // Processar sequência do usuário
+            function processUserSequence() {
+                const sequenceText = sequenceInput.value.trim();
+                if (!sequenceText) {
+                    alert('Por favor, insira uma sequência de resultados.');
+                    return null;
+                }
+                
+                // Converter texto em array
+                const sequenceArray = sequenceText.split(',').map(item => {
+                    return item.trim().toUpperCase();
+                });
+                
+                // Validar sequência
+                const validValues = ['P', 'B', 'T'];
+                const invalidItems = sequenceArray.filter(item => !validValues.includes(item));
+                
+                if (invalidItems.length > 0) {
+                    alert(`Valores inválidos na sequência: ${invalidItems.join(', ')}. Use apenas P (Player), B (Banker) ou T (Tie).`);
+                    return null;
+                }
+                
+                return sequenceArray;
+            }
+            
+            // Atualizar display do histórico
+            function updateHistoryDisplay(sequence) {
+                historyContainer.innerHTML = '';
+                sequence.forEach(item => {
+                    const historyItem = document.createElement('div');
+                    historyItem.classList.add('history-item');
+                    
+                    if (item === 'P') {
+                        historyItem.classList.add('history-player');
+                        historyItem.textContent = 'P';
+                    } else if (item === 'B') {
+                        historyItem.classList.add('history-banker');
+                        historyItem.textContent = 'B';
+                    } else {
+                        historyItem.classList.add('history-tie');
+                        historyItem.textContent = 'T';
+                    }
+                    
+                    historyContainer.appendChild(historyItem);
+                });
+            }
+            
+            // Analisar padrões
+            function analyzePatterns(history) {
+                const patterns = [];
+                let recommendation = '';
+                let risk = 'medium';
+                let confidence = 'Média';
+                
+                // Padrão Xadrez
+                if (history.length >= 5) {
+                    const lastFive = history.slice(-5);
+                    const isCheckerboard = 
+                        lastFive[0] !== lastFive[1] && 
+                        lastFive[1] !== lastFive[2] && 
+                        lastFive[2] !== lastFive[3] &&
+                        lastFive[0] === lastFive[2] &&
+                        lastFive[1] === lastFive[3];
+                    
+                    if (isCheckerboard) {
+                        patterns.push('Padrão Xadrez detectado');
+                        recommendation = lastFive[0];
+                        risk = 'low';
+                        confidence = 'Alta';
+                    }
+                }
+                
+                // Barreira/Surf
+                if (history.length >= 4) {
+                    const lastFour = history.slice(-4);
+                    const allSame = lastFour.every(val => val === lastFour[0] && (val === 'P' || val === 'B'));
+                    
+                    if (allSame) {
+                        patterns.push('Barreira/Surf detectado');
+                        recommendation = lastFour[0] === 'P' ? 'B' : 'P';
+                        risk = 'low';
+                        confidence = 'Alta';
+                    }
+                }
+                
+                // Padrão V
+                if (history.length >= 3) {
+                    const lastThree = history.slice(-3);
+                    if (lastThree[0] === lastThree[1] && lastThree[1] !== lastThree[2] && 
+                        (lastThree[0] === 'P' || lastThree[0] === 'B')) {
+                        patterns.push('Padrão V detectado');
+                        recommendation = lastThree[2] === 'P' ? 'B' : 'P';
+                        risk = 'medium';
+                        confidence = 'Média';
+                    }
+                }
+                
+                // Padrão Parzinhos
+                if (history.length >= 4) {
+                    const lastFour = history.slice(-4);
+                    let pairs = 0;
+                    for (let i = 0; i < lastFour.length - 1; i++) {
+                        if (lastFour[i] === lastFour[i+1] && (lastFour[i] === 'P' || lastFour[i] === 'B')) {
+                            pairs++;
+                            i++;
+                        }
+                    }
+                    
+                    if (pairs >= 2) {
+                        patterns.push('Padrão Parzinhos detectado');
+                        recommendation = lastFour[3] === 'P' ? 'B' : 'P';
+                        risk = 'medium';
+                        confidence = 'Média';
+                    }
+                }
+                
+                // Padrão Torres Gêmeas
+                if (history.length >= 6) {
+                    const lastSix = history.slice(-6);
+                    const firstThree = lastSix.slice(0, 3);
+                    const lastThree = lastSix.slice(3, 6);
+                    
+                    const firstAllSame = firstThree.every(val => val === firstThree[0]);
+                    const lastAllSame = lastThree.every(val => val === lastThree[0]);
+                    
+                    if (firstAllSame && lastAllSame && firstThree[0] === lastThree[0]) {
+                        patterns.push('Padrão Torres Gêmeas detectado');
+                        recommendation = firstThree[0] === 'P' ? 'B' : 'P';
+                        risk = 'medium';
+                        confidence = 'Média';
+                    }
+                }
+                
+                // Padrão 3x2
+                if (history.length >= 5) {
+                    const lastFive = history.slice(-5);
+                    const playerCount = lastFive.filter(r => r === 'P').length;
+                    const bankerCount = lastFive.filter(r => r === 'B').length;
+                    
+                    if (playerCount === 3 && bankerCount === 2) {
+                        patterns.push('Padrão 3x2 (Player) detectado');
+                        recommendation = 'P';
+                        risk = 'medium';
+                        confidence = 'Média';
+                    } else if (bankerCount === 3 && playerCount === 2) {
+                        patterns.push('Padrão 3x2 (Banker) detectado');
+                        recommendation = 'B';
+                        risk = 'medium';
+                        confidence = 'Média';
+                    }
+                }
+                
+                // Se não encontrou padrões específicos, usar análise de tendência
+                if (patterns.length === 0) {
+                    const playerCount = history.filter(r => r === 'P').length;
+                    const bankerCount = history.filter(r => r === 'B').length;
+                    
+                    if (playerCount > bankerCount + 2) {
+                        patterns.push('Tendência forte de PLAYER');
+                        recommendation = 'P';
+                        risk = 'medium';
+                        confidence = 'Média';
+                    } else if (bankerCount > playerCount + 2) {
+                        patterns.push('Tendência forte de BANKER');
+                        recommendation = 'B';
+                        risk = 'medium';
+                        confidence = 'Média';
+                    } else {
+                        patterns.push('Mercado equilibrado - Analisando padrões menores');
+                        // Análise dos últimos 3 resultados
+                        const lastThree = history.slice(-3);
+                        if (lastThree.filter(r => r === 'P').length >= 2) {
+                            recommendation = 'B';
+                        } else if (lastThree.filter(r => r === 'B').length >= 2) {
+                            recommendation = 'P';
+                        } else {
+                            // Se não há padrão claro, usar análise estatística
+                            const lastTen = history.slice(-10);
+                            const playerLastTen = lastTen.filter(r => r === 'P').length;
+                            const bankerLastTen = lastTen.filter(r => r === 'B').length;
+                            
+                            if (playerLastTen > bankerLastTen) {
+                                recommendation = 'B';
+                            } else {
+                                recommendation = 'P';
+                            }
+                        }
+                        risk = 'high';
+                        confidence = 'Baixa';
+                    }
+                }
+                
+                return {
+                    patterns,
+                    recommendation,
+                    risk,
+                    confidence
+                };
+            }
+            
+            // Exibir resultados da análise
+            function displayAnalysisResults(analysis, sequence) {
+                let riskClass = 'risk-medium';
+                if (analysis.risk === 'low') riskClass = 'risk-low';
+                if (analysis.risk === 'high') riskClass = 'risk-high';
+                
+                let recClass = '';
+                if (analysis.recommendation === 'P') recClass = 'player';
+                if (analysis.recommendation === 'B') recClass = 'banker';
+                if (analysis.recommendation === 'T') recClass = 'tie';
+                
+                resultsContainer.innerHTML = `
+                    <div class="analysis-result">
+                        <h3>✅ Análise Concluída</h3>
+                        <p><strong>Sequência analisada:</strong> ${sequence.join(', ')}</p>
+                        <p><strong>Padrões detectados:</strong> ${analysis.patterns.join(', ')}</p>
+                        <p><strong>Nível de Confiança:</strong> ${analysis.confidence}</p>
+                        <div class="risk-indicator ${riskClass}">
+                            Risco ${analysis.risk === 'low' ? 'Baixo' : analysis.risk === 'medium' ? 'Médio' : 'Alto'}
+                        </div>
+                    </div>
+                    <div class="recommendation ${recClass}">
+                        📞 CALL: <strong>${analysis.recommendation === 'P' ? 'PLAYER' : analysis.recommendation === 'B' ? 'BANKER' : 'TIE'}</strong>
+                    </div>
+                `;
+                
+                // Atualizar histórico visual
+                updateHistoryDisplay(sequence);
+            }
+            
+            // Evento do botão ANALISAR
+            analyzeBtn.addEventListener('click', function() {
+                const userSequence = processUserSequence();
+                if (!userSequence) return;
+                
+                // Analisar padrões
+                const analysis = analyzePatterns(userSequence);
+                
+                // Exibir resultados
+                displayAnalysisResults(analysis, userSequence);
+            });
+            
+            // Evento do botão CALL
+            callButton.addEventListener('click', function() {
+                const userSequence = processUserSequence();
+                if (!userSequence) return;
+                
+                // Analisar padrões
+                const analysis = analyzePatterns(userSequence);
+                
+                // Exibir resultados
+                displayAnalysisResults(analysis, userSequence);
+                
+                // Adicionar um efeito visual ao botão CALL
+                callButton.style.background = 'linear-gradient(135deg, #f39c12, #e67e22)';
+                setTimeout(() => {
+                    callButton.style.background = 'linear-gradient(135deg, var(--primary), #229954)';
+                }, 500);
+            });
+            
+            // Evento do botão LIMPAR
+            clearBtn.addEventListener('click', function() {
+                sequenceInput.value = '';
+                resultsContainer.innerHTML = `
+                    <div class="analysis-result">
+                        <h3>Analisador Pronto</h3>
+                        <p>Digite uma sequência de resultados e clique em "ANALISAR PADRÕES" ou "CALL AGORA" para receber uma análise.</p>
+                    </div>
+                `;
+                historyContainer.innerHTML = '';
+            });
+            
+            // Calculadora de gerenciamento de banca
+            calculateBtn.addEventListener('click', function() {
+                const bankValue = parseFloat(bankValueInput.value);
+                
+                if (isNaN(bankValue) || bankValue <= 0) {
+                    calculationResults.innerHTML = '<p style="color: #e74c3c; padding: 10px; background: rgba(231,76,60,0.2); border-radius: 5px;">Por favor, insira um valor válido para a banca.</p>';
+                    return;
+                }
+                
+                const dailyGoal = bankValue * 0.10;
+                const stopLoss = bankValue * 0.10;
+                
+                calculationResults.innerHTML = `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;">
+                        <div style="background: rgba(39,174,96,0.2); padding: 15px; border-radius: 8px; border: 1px solid rgba(39,174,96,0.5);">
+                            <h4 style="color: #27ae60;">✅ Meta Diária (10%)</h4>
+                            <div style="font-size: 1.5rem; font-weight: bold; color: #27ae60;">R$ ${dailyGoal.toFixed(2)}</div>
+                        </div>
+                        <div style="background: rgba(231,76,60,0.2); padding: 15px; border-radius: 8px; border: 1px solid rgba(231,76,60,0.5);">
+                            <h4 style="color: #e74c3c;">⛔ Stop Loss (10%)</h4>
+                            <div style="font-size: 1.5rem; font-weight: bold; color: #e74c3c;">R$ ${stopLoss.toFixed(2)}</div>
+                        </div>
+                    </div>
+                    <p style="margin-top: 15px; text-align: center; color: #bdc3c7;">
+                        Recomendação: Pare ao atingir a meta ou o stop loss
+                    </p>
+                `;
+            });
+        });
+    </script>
+</body>
+</html>
